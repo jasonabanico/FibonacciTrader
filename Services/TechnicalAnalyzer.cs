@@ -1,4 +1,5 @@
 ﻿using FibonacciTrader.Models;
+using System.Diagnostics;
 using TANet.Core;
 
 namespace FibonacciTrader.Services
@@ -12,11 +13,11 @@ namespace FibonacciTrader.Services
             _items = items;
         }
 
-        public void Analayze()
+        public void Analyze()
         {
             Sma(200);
-            Rsi(14);
-            Macd(26, 12, 9);
+            Rsi(280);
+            Macd(26*20, 12*20, 9 * 20);
         }
 
         public void Sma(int period)

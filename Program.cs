@@ -11,7 +11,7 @@ namespace FibonacciTrader
             string filePath = "c:\\Output";
             var fileWriter = new FileWriter(filePath);
 
-            string[] assets = { "BTC", "ETH", "ADA", "XRP", "BNB" };
+            string[] assets = { "ETH" };
 
             foreach (var asset in assets)
             {
@@ -25,7 +25,7 @@ namespace FibonacciTrader
                 fileWriter.WriteItemsToFile(items, itemsFilename);
 
                 var technicalAnalyzer = new TechnicalAnalyzer(items);
-                technicalAnalyzer.Analayze();
+                technicalAnalyzer.Analyze();
                 fibonacciAnalyzer.Analyze(asset, items, filePath);
             }
         }

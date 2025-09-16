@@ -9,7 +9,7 @@ namespace FibonacciTrader.Services
         private readonly string _apiUrl;
         public CoinApiClient() 
         {
-            _apiKey = "";
+            _apiKey = "e8a213be-ecf7-4870-903b-42e629222d30";
             _apiUrl = "https://rest.coinapi.io/v1/exchangerate/[ASSET]/USD/history";
         }
 

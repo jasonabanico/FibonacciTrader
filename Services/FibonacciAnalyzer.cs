@@ -1,4 +1,5 @@
 ﻿using FibonacciTrader.Models;
+using System.Drawing;
 using System.Reflection.Emit;
 
 namespace FibonacciTrader.Services
@@ -75,20 +76,23 @@ namespace FibonacciTrader.Services
             {
                 var cycle = item.Cycle;
                 var key = $"{item.asset}-{cycle}";
-                var cycleTopDate = CycleTops[key].TimePeriodStart;
-
-                // marking bottoms only after top, as cycle starts on an uptrend
-                if (item.TimePeriodStart > cycleTopDate)
+                if (CycleTops.ContainsKey(key))
                 {
-                    if (!CycleBottoms.ContainsKey(key))
+                    var cycleTopDate = CycleTops[key].TimePeriodStart;
+
+                    // marking bottoms only after top, as cycle starts on an uptrend
+                    if (item.TimePeriodStart > cycleTopDate)
                     {
-                        CycleBottoms.Add(key, item);
-                    }
-                    else
-                    {
-                        if (item.RateClose < CycleBottoms[key].RateClose)
+                        if (!CycleBottoms.ContainsKey(key))
                         {
-                            CycleBottoms[key] = item;
+                            CycleBottoms.Add(key, item);
+                        }
+                        else
+                        {
+                            if (item.RateClose < CycleBottoms[key].RateClose)
+                            {
+                                CycleBottoms[key] = item;
+                            }
                         }
                     }
                 }
@@ -185,24 +189,27 @@ namespace FibonacciTrader.Services
                         }
                         if (extensionCrossingMarker != null) ExtensionCrossings[cycleKey].Add(extensionCrossingMarker);
 
-                        var retracements = Retracements[cycleKey];
-                        CrossingMarker retracementCrossingMarker = null;
-                        for (int i = 0; i < retracements.Count; i++)
+                        if (Retracements.ContainsKey(cycleKey))
                         {
-                            if (!RetracementCrossings.Any(rc => rc.Key == cycleKey && 
-                                    rc.Value.Any(cm => cm.FibonacciMarker.Level == retracements[i].Level))
-                                && item.TimePeriodStart > CycleTops[cycleKey].TimePeriodStart
-                                && item.RateClose < retracements[i].Value)
+                            var retracements = Retracements[cycleKey];
+                            CrossingMarker retracementCrossingMarker = null;
+                            for (int i = 0; i < retracements.Count; i++)
                             {
-                                if (!RetracementCrossings.ContainsKey(cycleKey))
-                                    RetracementCrossings[cycleKey] = new List<CrossingMarker>();
-                                var cycleTop = CycleTops[cycleKey];
-                                var days = (item.TimePeriodStart - cycleTop.TimePeriodStart).Days;
-                                retracementCrossingMarker = new CrossingMarker(item, retracements[i], days);
+                                if (!RetracementCrossings.Any(rc => rc.Key == cycleKey &&
+                                        rc.Value.Any(cm => cm.FibonacciMarker.Level == retracements[i].Level))
+                                    && item.TimePeriodStart > CycleTops[cycleKey].TimePeriodStart
+                                    && item.RateClose < retracements[i].Value)
+                                {
+                                    if (!RetracementCrossings.ContainsKey(cycleKey))
+                                        RetracementCrossings[cycleKey] = new List<CrossingMarker>();
+                                    var cycleTop = CycleTops[cycleKey];
+                                    var days = (item.TimePeriodStart - cycleTop.TimePeriodStart).Days;
+                                    retracementCrossingMarker = new CrossingMarker(item, retracements[i], days);
+                                }
                             }
+                            if (retracementCrossingMarker != null)
+                                RetracementCrossings[cycleKey].Add(retracementCrossingMarker);
                         }
-                        if (retracementCrossingMarker != null)
-                            RetracementCrossings[cycleKey].Add(retracementCrossingMarker);
                     }
                 }
             }
@@ -224,11 +231,11 @@ namespace FibonacciTrader.Services
                 if (top.Value.RateClose > 0)
                 {
                     var cycle = top.Key.Replace($"{asset}-", "");
-                    writer.AddToLog($"  For cycle {CycleString(cycle)}, top happened on {top.Value.TimePeriodStart.ToShortDateString()} " +
-                        $"at ${top.Value.RateClose.ToString(decimalFormat)}. " +
-                        $"[RSI: {top.Value.Indicators["Rsi14"].ToString(decimalFormat)}] " +
-                        $"[MACD: {top.Value.Indicators["Macd26-12-9-Macd"].ToString(decimalFormat)} " +
-                        $"/ Signal: {top.Value.Indicators["Macd26-12-9-Signal"].ToString(decimalFormat)}]");
+                    var message = $"  For cycle {CycleString(cycle)}, top happened on {top.Value.TimePeriodStart.ToShortDateString()} " +
+                        $"at ${top.Value.RateClose.ToString(decimalFormat)}. ";
+                    if (top.Value.Indicators.ContainsKey("Rsi280"))
+                        message += $"[RSI: {top.Value.Indicators["Rsi280"].ToString(decimalFormat)}]";
+                    writer.AddToLog(message);
                 }
             }
 
@@ -239,11 +246,14 @@ namespace FibonacciTrader.Services
                 if (bottom.Value.RateClose > 0)
                 {
                     var cycle = bottom.Key.Replace($"{asset}-", "");
-                    writer.AddToLog($"  For cycle {CycleString(cycle)}, bottom happened on {bottom.Value.TimePeriodStart.ToShortDateString()} " +
-                        $"at ${bottom.Value.RateClose.ToString(decimalFormat)}. " +
-                        $"[RSI: {bottom.Value.Indicators["Rsi14"].ToString(decimalFormat)}] " +
-                        $"[MACD: {bottom.Value.Indicators["Macd26-12-9-Macd"].ToString(decimalFormat)} " +
-                        $"/ Signal: {bottom.Value.Indicators["Macd26-12-9-Signal"].ToString(decimalFormat)}]");
+                    var message = $"  For cycle {CycleString(cycle)}, bottom happened on {bottom.Value.TimePeriodStart.ToShortDateString()} " +
+                        $"at ${bottom.Value.RateClose.ToString(decimalFormat)}. ";
+                    if (bottom.Value.Indicators.ContainsKey("Rsi280"))
+                        message += $"[RSI: {bottom.Value.Indicators["Rsi280"].ToString(decimalFormat)}]";
+                    writer.AddToLog(message);
+                        // +
+                        //$"[MACD: {bottom.Value.Indicators["Macd26-12-9-Macd"].ToString(decimalFormat)} " +
+                        //$"/ Signal: {bottom.Value.Indicators["Macd26-12-9-Signal"].ToString(decimalFormat)}]");
                 }
             }
 
@@ -254,14 +264,23 @@ namespace FibonacciTrader.Services
                 var cycle = retracementCrossingCycles.Key.Replace($"{asset}-", "");
                 writer.AddToLog($"- For cycle {CycleString(cycle)}:");
                 foreach (var retracementCrossing in retracementCrossingCycles.Value)
-                    writer.AddToLog($"  Retracement level {retracementCrossing.FibonacciMarker.Level} of " +
+                {
+                    var message = $"  Retracement level {retracementCrossing.FibonacciMarker.Level} of " +
                         $"${retracementCrossing.FibonacciMarker.Value.ToString(decimalFormat)} crossed on " +
                         $"{retracementCrossing.ExchangeRateItem.TimePeriodStart.ToShortDateString()} " +
                         $"[{retracementCrossing.Days} days from top] at " +
-                        $"${retracementCrossing.ExchangeRateItem.RateClose.ToString(decimalFormat)}. " +
-                        $"[RSI: {retracementCrossing.ExchangeRateItem.Indicators["Rsi14"].ToString(decimalFormat)}] " +
-                        $"[MACD: {retracementCrossing.ExchangeRateItem.Indicators["Macd26-12-9-Macd"].ToString(decimalFormat)} " +
-                        $"/ Signal: {retracementCrossing.ExchangeRateItem.Indicators["Macd26-12-9-Signal"].ToString(decimalFormat)}]");
+                        $"${retracementCrossing.ExchangeRateItem.RateClose.ToString(decimalFormat)}. ";
+
+                    if (retracementCrossing.ExchangeRateItem.Indicators.ContainsKey("Rsi280"))
+                    {
+                        message += $"[RSI: {retracementCrossing.ExchangeRateItem.Indicators["Rsi280"].ToString(decimalFormat)}]";
+                    }
+                    writer.AddToLog(message);
+                         //+
+                        //$"[MACD: {retracementCrossing.ExchangeRateItem.Indicators["Macd26-12-9-Macd"].ToString(decimalFormat)} " +
+                        //$"/ Signal: {retracementCrossing.ExchangeRateItem.Indicators["Macd26-12-9-Signal"].ToString(decimalFormat)}]");
+
+                }
             }
 
             writer.AddToLog("\nCycle Extension Crossings:");
@@ -278,9 +297,9 @@ namespace FibonacciTrader.Services
                         $"{extensionCrossing.ExchangeRateItem.TimePeriodStart.ToShortDateString()} " +
                         $"[{extensionCrossing.Days} days from bottom] at " +
                         $"${extensionCrossing.ExchangeRateItem.RateClose.ToString(decimalFormat)}. " +
-                        $"[RSI: {extensionCrossing.ExchangeRateItem.Indicators["Rsi14"].ToString(decimalFormat)}] " +
-                        $"[MACD: {extensionCrossing.ExchangeRateItem.Indicators["Macd26-12-9-Macd"].ToString(decimalFormat)} " +
-                        $"/ Signal: {extensionCrossing.ExchangeRateItem.Indicators["Macd26-12-9-Signal"].ToString(decimalFormat)}]");
+                        $"[RSI: {extensionCrossing.ExchangeRateItem.Indicators["Rsi280"].ToString(decimalFormat)}]");// +
+                        //$"[MACD: {extensionCrossing.ExchangeRateItem.Indicators["Macd26-12-9-Macd"].ToString(decimalFormat)} " +
+                        //$"/ Signal: {extensionCrossing.ExchangeRateItem.Indicators["Macd26-12-9-Signal"].ToString(decimalFormat)}]"); ;
             }
 
             writer.AddToLog("\nNext Cycle Extensions:");
